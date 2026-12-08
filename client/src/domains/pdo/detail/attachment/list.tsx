@@ -44,6 +44,7 @@ export const DetailPhotoPreview = observer(
         )}
         <IconButton
           component="label"
+          size="sm"
           variant="soft"
           color="primary"
           title="Добавить фото"
