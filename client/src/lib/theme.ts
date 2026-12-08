@@ -36,6 +36,11 @@ const theme = extendTheme({
         size: 'sm',
       },
     },
+    JoyIconButton: {
+      defaultProps: {
+        size: 'sm',
+      },
+    },
   },
 })
 

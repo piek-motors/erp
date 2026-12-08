@@ -251,7 +251,6 @@ export function CancelButton(props: { onClick: () => void }) {
 
 export const ButtonXxs = (props: ButtonProps) => (
   <Button
-    size="sm"
     sx={{
       minWidth: '24px',
       minHeight: '24px',
@@ -267,7 +266,6 @@ export const IconButtonXxs = (props: IconButtonProps & { icon: Icon }) => {
   const invert = variant === 'solid'
   return (
     <IconButton
-      size="sm"
       {...props}
       sx={{
         minWidth: '24px',
@@ -285,7 +283,7 @@ export const MyIconButton = (props: IconButtonProps & { icon: Icon }) => {
   const variant = props.variant ?? 'soft'
   const invert = variant === 'solid'
   return (
-    <IconButton size="sm" {...props}>
+    <IconButton {...props}>
       <UseIcon icon={props.icon} invert={invert} />
     </IconButton>
   )
@@ -306,7 +304,7 @@ export function DeleteIcon(props: {
 }
 
 export const UpdateResourceButton = (props: { onClick: () => void }) => (
-  <IconButton variant="soft" color="primary" onClick={props.onClick} size="sm">
+  <IconButton variant="soft" color="primary" onClick={props.onClick}>
     <UseIcon icon={EditRounded} />
   </IconButton>
 )
@@ -319,7 +317,6 @@ export const AddResourceButton = (props: {
   return (
     <Button
       variant="solid"
-      size="sm"
       color="primary"
       onClick={
         props.onClick
@@ -340,7 +337,6 @@ export const MinusIcon = (props: IconButtonProps) => {
   const variant = props.variant ?? 'soft'
   return (
     <IconButtonXxs
-      size="sm"
       variant={variant}
       color="danger"
       {...props}
@@ -354,7 +350,6 @@ export const PlusIcon = (props: IconButtonProps & { invert?: boolean }) => (
     variant="soft"
     color="primary"
     {...props}
-    size="sm"
     sx={{ width: 'min-content', ...props.sx }}
   >
     <UseIcon icon={AddCircleRounded} invert={props.invert} />

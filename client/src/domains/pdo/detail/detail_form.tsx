@@ -131,12 +131,14 @@ export const DetailAccordionGroup = observer(({ d }: { d: DetailSt }) => (
   <AccordionGroup
     disableDivider
     sx={{
+      display: 'grid',
+      gap: 1,
       '& > .MuiAccordion-root': {
         bgcolor: 'transparent',
-        border: 0,
-        borderTop: '1px solid',
+        border: '1px solid',
         borderColor: 'divider',
-        '&:last-child': { borderBottom: '1px solid', borderColor: 'divider' },
+        borderRadius: 'sm',
+        overflow: 'hidden',
         '& .MuiAccordionSummary-root': { bgcolor: 'transparent' },
         '& .MuiAccordionSummary-button': {
           bgcolor: 'transparent',
