@@ -230,7 +230,10 @@ export const DetailWarehouseButtons = observer(({ detail }: DetailStProp) => {
           pl: { sm: 2 },
         }}
       >
-        <Label>Последние движения</Label>
+        <Row gap={1} justifyContent="space-between">
+          <Label>Последние движения</Label>
+          <OperationsListModal detailId={detail.id} onClose={load} />
+        </Row>
         {status === 'loading' && <P level="body-sm">Загрузка…</P>}
         {status === 'error' && (
           <P level="body-sm" color="danger">
@@ -244,26 +247,34 @@ export const DetailWarehouseButtons = observer(({ detail }: DetailStProp) => {
           operations.map(operation => {
             const supply =
               Number(operation.operation_type) === OperationType.Supply
+            const reason = supply
+              ? uiSupplyReason(operation.reason as SupplyReason)
+              : uiWriteoffReason(operation.reason as WriteoffReason)
             return (
-              <Row key={operation.id} gap={1} flexWrap="wrap">
+              <Row
+                key={operation.id}
+                gap={1}
+                flexWrap="wrap"
+                sx={{ lineHeight: 1 }}
+              >
                 <P
                   level="body-sm"
                   color={supply ? 'success' : 'warning'}
                   fontWeight={600}
+                  lineHeight={1}
                 >
                   {supply ? '+' : '−'}
                   {formatter.format(operation.qty)} шт
                 </P>
-                <P level="body-sm">{supply ? supply_text : writeoff_text}</P>
-                <P level="body-xs">
+                <P level="body-sm" lineHeight={1}>
+                  {reason || (supply ? supply_text : writeoff_text)}
+                </P>
+                <P level="body-xs" lineHeight={1}>
                   {time.fmt_relative_or_calendar_date(operation.timestamp)}
                 </P>
               </Row>
             )
           })}
-        <Box>
-          <OperationsListModal detailId={detail.id} onClose={load} />
-        </Box>
       </Stack>
     </Stack>
   )
