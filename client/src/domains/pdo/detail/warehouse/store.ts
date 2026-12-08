@@ -72,6 +72,14 @@ export class DetailWarehouseStore {
     return stock
   }
 
+  async correctBalance(detailId: number, stock: number) {
+    const updated = await rpc.pdo.details.correct_balance.mutate({
+      detailId,
+      stock,
+    })
+    this.update_stock(detailId, updated)
+  }
+
   private update_stock(detailId: number, stock: number) {
     this.clear()
     this.setStock(stock)

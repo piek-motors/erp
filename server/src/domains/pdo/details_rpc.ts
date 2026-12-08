@@ -139,6 +139,22 @@ export const details = router({
       return { id: input.id }
     }),
 
+  correct_balance: procedure
+    .use(requireScope(Scope.pdo))
+    .input(
+      z.object({ detailId: z.number(), stock: z.number().int().nonnegative() }),
+    )
+    .mutation(({ input, ctx }) =>
+      db
+        .transaction()
+        .execute(trx =>
+          new Warehouse(trx, ctx.user.id).correctDetailBalance(
+            input.detailId,
+            input.stock,
+          ),
+        ),
+    ),
+
   writeoff: procedure
     .use(requireScope(Scope.pdo))
     .input(

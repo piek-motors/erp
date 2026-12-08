@@ -14,6 +14,7 @@ import {
   useParams,
   useState,
 } from '@/lib/index'
+import { notifier } from '@/lib/store/notifier.store'
 import { app_cache } from '../cache'
 import type { DetailSt } from '../detail/detail.state'
 import { DetailName } from '../detail/detail_name'
@@ -53,7 +54,7 @@ const detailColumns: Column<DetailSt>[] = [
   },
   {
     Header: 'Остаток',
-    accessor: detail => detail.warehouse.stock || '',
+    accessor: detail => <StockInput detail={detail} />,
   },
   {
     Header: 'Норм. запас',
@@ -64,6 +65,59 @@ const detailColumns: Column<DetailSt>[] = [
     accessor: detail => <DetailStockDelta detail={detail} />,
   },
 ]
+
+const StockInput = observer(({ detail }: { detail: DetailSt }) => {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const save = async () => {
+    if (saving || value == null || !Number.isInteger(value) || value < 0) return
+    setSaving(true)
+    try {
+      await detail.warehouse.correctBalance(detail.id, value)
+      setEditing(false)
+    } catch (error) {
+      notifier.err(error instanceof Error ? error : String(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (!editing)
+    return (
+      <Box
+        onDoubleClick={() => {
+          setValue(detail.warehouse.stock)
+          setEditing(true)
+        }}
+        sx={{ cursor: 'text', minHeight: 20 }}
+      >
+        {detail.warehouse.stock || ''}
+      </Box>
+    )
+  return (
+    <NumberInput
+      autoFocus
+      size="sm"
+      value={value}
+      onChange={setValue}
+      disabled={saving}
+      slotProps={{ input: { min: 0, step: 1, 'aria-label': 'Остаток' } }}
+      onFocus={e => e.target.select()}
+      onKeyDown={e => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          void save()
+        }
+        if (e.key === 'Escape') setEditing(false)
+      }}
+      onBlur={() => {
+        void save()
+      }}
+    />
+  )
+})
 
 const GroupQtyInput = observer(({ detail }: { detail: DetailSt }) => {
   const [focused, setFocused] = useState(false)

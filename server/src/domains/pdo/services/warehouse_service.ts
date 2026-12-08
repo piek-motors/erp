@@ -1,8 +1,8 @@
 import {
   OperationSubject,
   OperationType,
-  type SupplyReason,
-  type WriteoffReason,
+  SupplyReason,
+  WriteoffReason,
 } from 'shared'
 import { type IDB, TRPCError } from '#root/sdk.js'
 import { DetailRepo } from '../storage/detail_repo.js'
@@ -83,6 +83,25 @@ export class Warehouse {
       operation_id: operation.id,
       on_hand_balance,
     }
+  }
+
+  async correctDetailBalance(id: number, target: number) {
+    const detail = await this.trx
+      .selectFrom('pdo.details')
+      .select('on_hand_balance')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirstOrThrow()
+    const current = detail.on_hand_balance ?? 0
+    const delta = target - current
+    if (delta > 0)
+      return (await this.supplyDetails(id, delta, SupplyReason.StockCorrection))
+        .on_hand_balance
+    if (delta < 0)
+      return (
+        await this.writeoffDetails(id, -delta, WriteoffReason.StockCorrection)
+      ).on_hand_balance
+    return current
   }
 
   async supplyDetails(id: number, qty: number, reason: SupplyReason) {
