@@ -36,7 +36,7 @@ import {
 import type { Blank } from '@/server/domains/pdo/storage/detail_repo'
 import { GroupVisualSeparator } from '../detail_grouping/group_name_preview'
 import { MaterialName } from '../material/name'
-import { DetailAttachmentList } from './attachment/list'
+import { DetailAttachmentList, DetailPhotoPreview } from './attachment/list'
 import type { DetailSt, DetailStProp } from './detail.state'
 import {
   DetailRequirementInput,
@@ -51,6 +51,7 @@ export const DetailForm = observer(
       <Row>
         <DetailNameInput detail={detail} />
         <DetailGroupInput detail={detail} />
+        <DetailPhotoPreview detail={detail} />
       </Row>
       {afterName}
       <DetailAccordionGroup d={detail} />

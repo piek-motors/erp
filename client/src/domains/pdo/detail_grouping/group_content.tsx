@@ -100,7 +100,7 @@ const StockInput = observer(({ detail }: { detail: DetailSt }) => {
     <NumberInput
       autoFocus
       size="sm"
-      sx={{ fontWeight: 600, width: '40px', minHeight: 20 }}
+      sx={{ fontWeight: 600, width: '64px', minHeight: 20 }}
       variant="outlined"
       color="primary"
       value={value}
@@ -128,7 +128,7 @@ const GroupQtyInput = observer(({ detail }: { detail: DetailSt }) => {
   return (
     <NumberInput
       size="sm"
-      sx={{ fontWeight: 600, width: '40px', minHeight: 20 }}
+      sx={{ fontWeight: 600, width: '64px', minHeight: 20 }}
       variant={focused ? 'outlined' : 'plain'}
       color="primary"
       onFocus={e => {
