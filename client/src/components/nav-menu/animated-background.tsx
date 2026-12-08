@@ -13,7 +13,7 @@ export const AnimatedBackground = () => {
         overflow: 'hidden',
         background: theme =>
           theme.palette.mode === 'dark'
-            ? 'linear-gradient(135deg, #0f172a 0%, #111827 52%, #1f2937 100%)'
+            ? 'linear-gradient(135deg, #141414 0%, #1c1c1c 52%, #292929 100%)'
             : 'linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%)',
         '&::before': {
           content: '""',
@@ -25,9 +25,9 @@ export const AnimatedBackground = () => {
           background: theme =>
             theme.palette.mode === 'dark'
               ? `
-                radial-gradient(circle at 20% 50%, rgba(80, 100, 140, 0.18) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(50, 70, 110, 0.24) 0%, transparent 50%),
-                radial-gradient(circle at 40% 20%, rgba(90, 115, 150, 0.16) 0%, transparent 50%)
+                radial-gradient(circle at 20% 50%, rgba(100, 100, 100, 0.18) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(70, 70, 70, 0.24) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(115, 115, 115, 0.16) 0%, transparent 50%)
               `
               : `
                 radial-gradient(circle at 20% 50%, rgba(200, 210, 230, 0.15) 0%, transparent 50%),
