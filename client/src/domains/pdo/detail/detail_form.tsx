@@ -128,7 +128,7 @@ const DetailNameInput = observer(({ detail }: DetailStProp) => (
 
 /** Accordion group containing detail attachments, blank attributes, workflow, and warehouse. */
 export const DetailAccordionGroup = observer(({ d }: { d: DetailSt }) => (
-  <AccordionGroup>
+  <AccordionGroup disableDivider sx={{ display: 'grid', gap: 1 }}>
     <WarehouseAccordion detail={d} />
     <PlanningDispatchAccordion detail={d} />
     <DetailAttachmentInput detail={d} />
