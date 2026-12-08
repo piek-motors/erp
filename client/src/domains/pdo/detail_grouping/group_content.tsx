@@ -100,6 +100,9 @@ const StockInput = observer(({ detail }: { detail: DetailSt }) => {
     <NumberInput
       autoFocus
       size="sm"
+      sx={{ fontWeight: 600, width: '40px', minHeight: 20 }}
+      variant="outlined"
+      color="primary"
       value={value}
       onChange={setValue}
       disabled={saving}
