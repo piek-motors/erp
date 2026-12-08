@@ -3,6 +3,7 @@ import { app_cache } from '@/domains/pdo/cache'
 import { matrixDecoder } from '@/lib/rpc/matrix_decoder'
 import { rpc } from '@/lib/rpc/rpc.client'
 import { LoadingController } from '@/lib/store/loading_controller'
+import { notifier } from '@/lib/store/notifier.store'
 import type { DetailInTheGroup } from '@/server/domains/pdo/storage/detail_group_repo'
 import { DetailSt } from '../detail/detail.state'
 import { store } from './group.store'
@@ -55,6 +56,18 @@ export class DetailGroupingApi {
       await app_cache.groups.invalidate()
       return newGroup
     })
+  }
+
+  async delete_group(id: number) {
+    await rpc.pdo.detail_groups.delete.mutate({ id })
+    const results = await Promise.allSettled([
+      app_cache.groups.invalidate(),
+      app_cache.details.invalidate(),
+    ])
+    if (results.some(result => result.status === 'rejected'))
+      notifier.warn(
+        'Группа удалена, но не удалось обновить список. Обновите страницу.',
+      )
   }
 
   async update_group(id: number, name: string, parent_id?: number | null) {

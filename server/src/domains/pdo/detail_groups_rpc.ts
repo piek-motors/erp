@@ -24,6 +24,10 @@ export const detail_groups = router({
     }),
   list: procedure.query(async () => repo.list_groups()),
   list_tree: procedure.query(async () => repo.list_tree()),
+  delete: procedure
+    .use(requireScope(Scope.pdo))
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => repo.delete(input.id)),
   create: procedure
     .use(requireScope(Scope.pdo))
     .input(

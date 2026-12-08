@@ -39,6 +39,35 @@ export type UpdateGroupInput = z.infer<typeof UpdateGroupSchema>
 export class DetailGroupRepo {
   constructor(private readonly db: IDB) {}
 
+  async delete(id: number): Promise<void> {
+    await this.db.transaction().execute(async trx => {
+      const group = await trx
+        .selectFrom('pdo.detail_group')
+        .select('id')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst()
+      if (!group) throw RpcError('NOT_FOUND', 'Группа не найдена')
+
+      const child = await trx
+        .selectFrom('pdo.detail_group')
+        .select('id')
+        .where('parent_id', '=', id)
+        .executeTakeFirst()
+      if (child)
+        throw RpcError(
+          'BAD_REQUEST',
+          'Сначала удалите или переместите подгруппы',
+        )
+
+      await trx
+        .deleteFrom('pdo.detail_group_details')
+        .where('group_id', '=', id)
+        .execute()
+      await trx.deleteFrom('pdo.detail_group').where('id', '=', id).execute()
+    })
+  }
+
   async get_by_id(id: number): Promise<DB.Pdo.DetailGroup | undefined> {
     return await this.db
       .selectFrom('pdo.detail_group')

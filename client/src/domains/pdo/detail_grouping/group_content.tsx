@@ -1,7 +1,17 @@
-import { Box, Divider, Option, Select, Stack, Tooltip } from '@mui/joy'
+import { DeleteRounded } from '@mui/icons-material'
+import {
+  Box,
+  Divider,
+  IconButton,
+  Option,
+  Select,
+  Stack,
+  Tooltip,
+} from '@mui/joy'
 import type { Column } from 'react-table'
 import { ScrollableWindow } from '@/components/inputs'
 import { NumberInput } from '@/components/inputs/number_input'
+import { DeleteConfirmDialog } from '@/components/delete_confirm_dialog'
 import { Table } from '@/components/table.impl'
 import {
   Label,
@@ -11,6 +21,9 @@ import {
   PlusIcon,
   Row,
   useEffect,
+  useNavigate,
+  openPage,
+  routeMap,
   useParams,
   useState,
 } from '@/lib/index'
@@ -170,6 +183,7 @@ export const GroupContentSection = observer(() => {
 })
 
 const GroupContent = observer(() => {
+  const navigate = useNavigate()
   const { group_content, create_subgroup_modal } = store
   const { group } = group_content
   if (!group)
@@ -187,6 +201,40 @@ const GroupContent = observer(() => {
           tooltip="Создать подгруппу"
           onClick={() => store.create_subgroup_modal.open(group.id)}
         />
+        <Box sx={{ ml: 'auto', display: { xs: 'none', sm: 'block' } }}>
+          <DeleteConfirmDialog
+            title={
+              <>
+                {group.name}
+                <br />
+                Детали сохранятся. Группу с подгруппами удалить нельзя.
+              </>
+            }
+            button={
+              <IconButton
+                size="sm"
+                variant="soft"
+                color="danger"
+                aria-label="Удалить группу"
+              >
+                <DeleteRounded />
+              </IconButton>
+            }
+            handleDelete={async () => {
+              try {
+                await api.delete_group(group.id)
+                group_content.reset()
+                navigate(
+                  group.parent_id
+                    ? openPage(routeMap.pdo.detailGroup, group.parent_id)
+                    : routeMap.pdo.detailGroups,
+                )
+              } catch (error) {
+                notifier.err(error instanceof Error ? error : String(error))
+              }
+            }}
+          />
+        </Box>
       </Row>
       <DetailSearch
         criteria={group_content.search_criteria}
