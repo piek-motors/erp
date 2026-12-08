@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import {
   getBinaryFile,
+  getImagePreview,
   uploadBinaryFiles,
 } from '#root/domains/attachment/s3_controller.js'
 import { userController } from '#root/ioc/index.js'
@@ -56,4 +57,5 @@ export async function httpRoutes(fastify: FastifyInstance) {
   })
 
   fastify.get('/s3/:key', getBinaryFile)
+  fastify.get('/s3/:key/preview', getImagePreview)
 }

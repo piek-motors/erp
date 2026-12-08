@@ -4,6 +4,7 @@ import { config } from '#root/config/env.js'
 import { attachmentService } from '#root/ioc/index.js'
 import { logger } from '#root/ioc/log.js'
 import { s3 } from '#root/ioc/s3.js'
+import { createImagePreview } from './image_preview.js'
 
 export const uploadBinaryFiles = async (
   request: FastifyRequest,
@@ -82,4 +83,22 @@ export const getBinaryFile = async (
     logger.error(error, `Error getting binary file with key ${key}`)
     throw error
   }
+}
+
+export const getImagePreview = async (
+  request: FastifyRequest<{ Params: { key: string } }>,
+  reply: FastifyReply,
+) => {
+  const data = await s3.send(
+    new GetObjectCommand({ Bucket: config.S3_BUCKET, Key: request.params.key }),
+  )
+  if (!data.Body || !data.ContentType?.startsWith('image/')) {
+    return reply.code(404).send()
+  }
+  const original = Buffer.from(await data.Body.transformToByteArray())
+  const preview = await createImagePreview(original)
+  return reply
+    .header('Content-Type', 'image/webp')
+    .header('Cache-Control', 'private, max-age=86400')
+    .send(preview)
 }
