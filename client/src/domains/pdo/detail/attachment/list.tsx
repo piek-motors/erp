@@ -1,6 +1,7 @@
 import { AttachmentList } from '@/components/attachments/attachment-list'
-import { AddAPhotoRounded } from '@mui/icons-material'
-import { Box, IconButton, Stack } from '@mui/joy'
+import { MoreVertRounded } from '@mui/icons-material'
+import { Box, Dropdown, Menu, MenuButton, MenuItem, Stack } from '@mui/joy'
+import { useRef } from 'react'
 import type { Attachment } from '@/components/attachments/store'
 import { observer } from '@/lib'
 import { notifier } from '@/lib/store/notifier.store'
@@ -14,6 +15,7 @@ interface Props {
 
 export const DetailPhotoPreview = observer(
   ({ detail }: { detail: DetailSt }) => {
+    const photoInput = useRef<HTMLInputElement>(null)
     const photo = findDetailPhoto(detail.attachments.files)
     if (!detail.id) return null
     const url =
@@ -42,50 +44,55 @@ export const DetailPhotoPreview = observer(
             />
           </Box>
         )}
-        <IconButton
-          component="label"
-          size="sm"
-          variant="soft"
-          color="primary"
-          title="Добавить фото"
-          aria-label="Добавить фото"
-          disabled={detail.attachments.uploadingFiles.length > 0}
-        >
-          <AddAPhotoRounded />
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/tiff"
-            aria-label="Выбрать фото"
-            style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
-            onChange={event => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) {
-                const previous = detail.attachments.files.filter(
-                  attachment => attachment.name === DETAIL_PHOTO_NAME,
-                )
-                const renamed = new File([file], DETAIL_PHOTO_NAME, {
-                  type: file.type,
-                  lastModified: file.lastModified,
+        <Dropdown>
+          <MenuButton
+            size="sm"
+            variant="plain"
+            aria-label="Действия с фото"
+            disabled={detail.attachments.uploadingFiles.length > 0}
+          >
+            <MoreVertRounded />
+          </MenuButton>
+          <Menu size="sm">
+            <MenuItem onClick={() => photoInput.current?.click()}>
+              Уст. Фото
+            </MenuItem>
+          </Menu>
+        </Dropdown>
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/tiff"
+          aria-label="Выбрать фото"
+          style={{ display: 'none' }}
+          onChange={event => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) {
+              const previous = detail.attachments.files.filter(
+                attachment => attachment.name === DETAIL_PHOTO_NAME,
+              )
+              const renamed = new File([file], DETAIL_PHOTO_NAME, {
+                type: file.type,
+                lastModified: file.lastModified,
+              })
+              void detail.attachments
+                .onDrop([renamed], detail.id, 'detail')
+                .then(async () => {
+                  for (const oldPhoto of previous) {
+                    await detail.attachments.rename(
+                      oldPhoto,
+                      `photo-${oldPhoto.id}`,
+                    )
+                  }
                 })
-                void detail.attachments
-                  .onDrop([renamed], detail.id, 'detail')
-                  .then(async () => {
-                    for (const oldPhoto of previous) {
-                      await detail.attachments.rename(
-                        oldPhoto,
-                        `photo-${oldPhoto.id}`,
-                      )
-                    }
-                  })
-                  .catch(error => {
-                    detail.attachments.setUploadingFiles([])
-                    notifier.err(error instanceof Error ? error : String(error))
-                  })
-              }
-            }}
-          />
-        </IconButton>
+                .catch(error => {
+                  detail.attachments.setUploadingFiles([])
+                  notifier.err(error instanceof Error ? error : String(error))
+                })
+            }
+          }}
+        />
       </Stack>
     )
   },
