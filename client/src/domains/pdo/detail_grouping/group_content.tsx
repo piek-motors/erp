@@ -1,4 +1,4 @@
-import { Box, Divider, Option, Select, Stack } from '@mui/joy'
+import { Box, Divider, Option, Select, Stack, Tooltip } from '@mui/joy'
 import type { Column } from 'react-table'
 import { ScrollableWindow } from '@/components/inputs'
 import { NumberInput } from '@/components/inputs/number_input'
@@ -86,15 +86,17 @@ const StockInput = observer(({ detail }: { detail: DetailSt }) => {
 
   if (!editing)
     return (
-      <Box
-        onDoubleClick={() => {
-          setValue(detail.warehouse.stock)
-          setEditing(true)
-        }}
-        sx={{ cursor: 'text', minHeight: 20 }}
-      >
-        {detail.warehouse.stock || ''}
-      </Box>
+      <Tooltip title="Дважды нажмите, чтобы изменить остаток" size="sm">
+        <Box
+          onDoubleClick={() => {
+            setValue(detail.warehouse.stock)
+            setEditing(true)
+          }}
+          sx={{ cursor: 'pointer', minHeight: 20 }}
+        >
+          {detail.warehouse.stock || ''}
+        </Box>
+      </Tooltip>
     )
   return (
     <NumberInput

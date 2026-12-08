@@ -48,6 +48,7 @@ export const DetailPhotoPreview = observer(
           <MenuButton
             size="sm"
             variant="plain"
+            sx={{ borderRadius: 'sm' }}
             aria-label="Действия с фото"
             disabled={detail.attachments.uploadingFiles.length > 0}
           >

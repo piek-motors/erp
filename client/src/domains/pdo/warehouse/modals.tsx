@@ -32,11 +32,12 @@ export const OperationModal = observer(
 )
 
 export const OperationsListModal = observer(
-  (props: { materialId?: number; detailId?: number }) => {
+  (props: { materialId?: number; detailId?: number; onClose?: () => void }) => {
     const [open, setOpen] = useState(false)
     const handleClose = useCallback(() => {
       setOpen(false)
-    }, [])
+      props.onClose?.()
+    }, [props.onClose])
     useEscapeClose(open, handleClose)
     return (
       <InModal
@@ -44,6 +45,7 @@ export const OperationsListModal = observer(
         layout="fullscreen"
         setOpen={open => {
           setOpen(open)
+          if (!open) props.onClose?.()
         }}
         openButton={
           <Button variant="soft" color="neutral" size="sm">

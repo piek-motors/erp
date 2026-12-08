@@ -1,5 +1,9 @@
 import { Stack } from '@mui/joy'
+import { useCallback, useEffect, useState } from 'react'
 import {
+  OperationSubject,
+  OperationType,
+  time,
   SupplyReason,
   Unit,
   uiSupplyReason,
@@ -21,6 +25,9 @@ import {
 import { inventory_log_modal } from '@/domains/pdo/warehouse/modals_vm'
 import { ActionButton, Box, Btn, Label, observer, P, Row } from '@/lib/index'
 import { notifier } from '@/lib/store/notifier.store'
+import { rpc } from '@/lib/rpc/rpc.client'
+import { matrixDecoder } from '@/lib/rpc/matrix_decoder'
+import type { InventoryLogRecord } from '@/domains/pdo/warehouse/inventory_log'
 import type { DetailSt, DetailStProp } from '../detail.state'
 
 const formatter = new AdaptiveNumberFormatter(0)
@@ -66,120 +73,198 @@ const CreateWarehouseDetailOperation = observer(
 const supply_text = 'Поставка'
 const writeoff_text = 'Списание'
 
-const SupplyContent = observer(({ detail }: DetailStProp) => (
-  <CreateWarehouseDetailOperation
-    detail={detail}
-    reasonComponent={
-      <ReasonSelect
-        reasons={[
-          SupplyReason.ProductionOutput,
-          SupplyReason.Purchase,
-          SupplyReason.StockCorrection,
-        ]}
-        reason={detail.warehouse.supply.reason}
-        setReason={reason => detail.warehouse.supply.setReason(reason)}
-        getReasonLabel={uiSupplyReason}
-      />
-    }
-    submitDisabled={detail.warehouse.supply.reason == null}
-    onSubmit={() =>
-      detail.warehouse
-        .insertSupply(detail.id)
-        .then(() => {
-          notifier.ok(SupplyCompletedText)
-        })
-        .catch(e => {
-          notifier.err(e)
-        })
-        .finally(() => {
-          inventory_log_modal.setSupply(false)
-        })
-    }
-  />
-))
-
-const WriteoffContent = observer(({ detail }: DetailStProp) => (
-  <CreateWarehouseDetailOperation
-    detail={detail}
-    reasonComponent={
-      <ReasonSelect
-        reasons={[
-          WriteoffReason.ProductionUse,
-          WriteoffReason.StockCorrection,
-          WriteoffReason.DefectLoss,
-          WriteoffReason.Sale,
-        ]}
-        reason={detail.warehouse.writeoff.reason}
-        setReason={reason => detail.warehouse.writeoff.setReason(reason)}
-        getReasonLabel={uiWriteoffReason}
-      />
-    }
-    submitDisabled={detail.warehouse.writeoff.reason == null}
-    onSubmit={() =>
-      detail.warehouse
-        .insertWriteoff(detail.id)
-        .then(() => {
-          notifier.ok(WriteoffCompletedText)
-        })
-        .catch(e => {
-          notifier.err(e)
-        })
-        .finally(() => {
-          inventory_log_modal.setWriteoff(false)
-        })
-    }
-  />
-))
-
-export const DetailWarehouseButtons = observer(({ detail }: DetailStProp) => (
-  <Stack gap={1.5}>
-    <Row gap={1}>
-      <Row gap={1}>
-        <img
-          src="/icons/warehouse.svg"
-          width={15}
-          height={15}
-          style={{ opacity: 0.5 }}
+const SupplyContent = observer(
+  ({ detail, onChange }: DetailStProp & { onChange: () => void }) => (
+    <CreateWarehouseDetailOperation
+      detail={detail}
+      reasonComponent={
+        <ReasonSelect
+          reasons={[
+            SupplyReason.ProductionOutput,
+            SupplyReason.Purchase,
+            SupplyReason.StockCorrection,
+          ]}
+          reason={detail.warehouse.supply.reason}
+          setReason={reason => detail.warehouse.supply.setReason(reason)}
+          getReasonLabel={uiSupplyReason}
         />
-        {value_with_unit(
-          formatter.format(detail.warehouse.stock),
-          Unit.Countable,
-        )}
-      </Row>
-      <OperationModal
-        openButton={
-          <Btn variant="soft" color="success" fullWidth size="sm">
-            {supply_text}
-          </Btn>
-        }
-        open={inventory_log_modal.supply}
-        setOpen={o => inventory_log_modal.setSupply(o)}
-      >
-        <P color="success" fontWeight={600}>
-          {supply_text}
-        </P>
-        <Stack gap={1} my={1}>
-          <SupplyContent detail={detail} />
-        </Stack>
-      </OperationModal>
+      }
+      submitDisabled={detail.warehouse.supply.reason == null}
+      onSubmit={() =>
+        detail.warehouse
+          .insertSupply(detail.id)
+          .then(() => {
+            notifier.ok(SupplyCompletedText)
+            onChange()
+          })
+          .catch(e => {
+            notifier.err(e)
+          })
+          .finally(() => {
+            inventory_log_modal.setSupply(false)
+          })
+      }
+    />
+  ),
+)
 
-      <OperationModal
-        openButton={
-          <Btn variant="soft" color="warning" size="sm">
-            {writeoff_text}
-          </Btn>
-        }
-        open={inventory_log_modal.writeoff}
-        setOpen={o => inventory_log_modal.setWriteoff(o)}
+const WriteoffContent = observer(
+  ({ detail, onChange }: DetailStProp & { onChange: () => void }) => (
+    <CreateWarehouseDetailOperation
+      detail={detail}
+      reasonComponent={
+        <ReasonSelect
+          reasons={[
+            WriteoffReason.ProductionUse,
+            WriteoffReason.StockCorrection,
+            WriteoffReason.DefectLoss,
+            WriteoffReason.Sale,
+          ]}
+          reason={detail.warehouse.writeoff.reason}
+          setReason={reason => detail.warehouse.writeoff.setReason(reason)}
+          getReasonLabel={uiWriteoffReason}
+        />
+      }
+      submitDisabled={detail.warehouse.writeoff.reason == null}
+      onSubmit={() =>
+        detail.warehouse
+          .insertWriteoff(detail.id)
+          .then(() => {
+            notifier.ok(WriteoffCompletedText)
+            onChange()
+          })
+          .catch(e => {
+            notifier.err(e)
+          })
+          .finally(() => {
+            inventory_log_modal.setWriteoff(false)
+          })
+      }
+    />
+  ),
+)
+
+export const DetailWarehouseButtons = observer(({ detail }: DetailStProp) => {
+  const [operations, setOperations] = useState<InventoryLogRecord[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const load = useCallback(async () => {
+    setStatus('loading')
+    try {
+      const result = await rpc.pdo.operations.list.query({
+        detailId: detail.id,
+        subject: OperationSubject.Detail,
+      })
+      setOperations(matrixDecoder<InventoryLogRecord>(result).slice(0, 3))
+      setStatus('ready')
+    } catch {
+      setStatus('error')
+    }
+  }, [detail.id])
+  useEffect(() => {
+    void load()
+  }, [load])
+  return (
+    <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+      <Stack gap={1} sx={{ minWidth: { sm: 220 } }}>
+        <Label>Остаток</Label>
+        <Row gap={1}>
+          <img
+            src="/icons/warehouse.svg"
+            width={15}
+            height={15}
+            style={{ opacity: 0.5 }}
+          />
+          {value_with_unit(
+            formatter.format(detail.warehouse.stock),
+            Unit.Countable,
+          )}
+        </Row>
+        <Row gap={1} flexWrap="wrap">
+          <OperationModal
+            openButton={
+              <Btn variant="soft" color="success" fullWidth size="sm">
+                {supply_text}
+              </Btn>
+            }
+            open={inventory_log_modal.supply}
+            setOpen={o => {
+              inventory_log_modal.setSupply(o)
+              if (!o) void load()
+            }}
+          >
+            <P color="success" fontWeight={600}>
+              {supply_text}
+            </P>
+            <Stack gap={1} my={1}>
+              <SupplyContent detail={detail} onChange={load} />
+            </Stack>
+          </OperationModal>
+
+          <OperationModal
+            openButton={
+              <Btn variant="soft" color="warning" size="sm">
+                {writeoff_text}
+              </Btn>
+            }
+            open={inventory_log_modal.writeoff}
+            setOpen={o => {
+              inventory_log_modal.setWriteoff(o)
+              if (!o) void load()
+            }}
+          >
+            <P color="warning" fontWeight={600}>
+              {writeoff_text}
+            </P>
+            <Stack gap={1} my={1}>
+              <WriteoffContent detail={detail} onChange={load} />
+            </Stack>
+          </OperationModal>
+        </Row>
+      </Stack>
+      <Stack
+        gap={0.5}
+        sx={{
+          flex: 1,
+          borderLeft: { sm: '1px solid' },
+          borderColor: 'divider',
+          pl: { sm: 2 },
+        }}
       >
-        <P color="warning" fontWeight={600}>
-          {writeoff_text}
-        </P>
-        <Stack gap={1} my={1}>
-          <WriteoffContent detail={detail} />
-        </Stack>
-      </OperationModal>
-      <OperationsListModal detailId={detail.id} />
-    </Row>
-  </Stack>
-))
+        <Label>Последние движения</Label>
+        {status === 'loading' && <P level="body-sm">Загрузка…</P>}
+        {status === 'error' && (
+          <P level="body-sm" color="danger">
+            Не удалось загрузить движения
+          </P>
+        )}
+        {status === 'ready' && operations.length === 0 && (
+          <P level="body-sm">Движений пока нет</P>
+        )}
+        {status === 'ready' &&
+          operations.map(operation => {
+            const supply =
+              Number(operation.operation_type) === OperationType.Supply
+            return (
+              <Row key={operation.id} gap={1} flexWrap="wrap">
+                <P
+                  level="body-sm"
+                  color={supply ? 'success' : 'warning'}
+                  fontWeight={600}
+                >
+                  {supply ? '+' : '−'}
+                  {formatter.format(operation.qty)} шт
+                </P>
+                <P level="body-sm">{supply ? supply_text : writeoff_text}</P>
+                <P level="body-xs">
+                  {time.fmt_relative_or_calendar_date(operation.timestamp)}
+                </P>
+              </Row>
+            )
+          })}
+        <Box>
+          <OperationsListModal detailId={detail.id} onClose={load} />
+        </Box>
+      </Stack>
+    </Stack>
+  )
+})
