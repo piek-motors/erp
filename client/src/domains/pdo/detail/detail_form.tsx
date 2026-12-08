@@ -48,11 +48,31 @@ import { WorkflowAccordion } from './workflow'
 export const DetailForm = observer(
   ({ detail, afterName }: DetailStProp & { afterName?: ReactNode }) => (
     <Stack gap={0.5} p={1} pt={0}>
-      <Row>
-        <DetailPhotoPreview detail={detail} />
-        <DetailNameInput detail={detail} />
-        <DetailGroupInput detail={detail} />
-      </Row>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateAreas: {
+            xs: '"name photo" "groups photo"',
+            sm: '"name groups photo"',
+          },
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr) auto',
+            sm: 'auto auto 1fr',
+          },
+          gap: 1,
+          alignItems: 'start',
+        }}
+      >
+        <Box sx={{ gridArea: 'name', minWidth: 0 }}>
+          <DetailNameInput detail={detail} />
+        </Box>
+        <Box sx={{ gridArea: 'groups', minWidth: 0 }}>
+          <DetailGroupInput detail={detail} />
+        </Box>
+        <Box sx={{ gridArea: 'photo', justifySelf: 'end' }}>
+          <DetailPhotoPreview detail={detail} />
+        </Box>
+      </Box>
       {afterName}
       <DetailAccordionGroup d={detail} />
     </Stack>

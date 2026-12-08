@@ -34,8 +34,8 @@ export const DetailPhotoPreview = observer(
               src={`${url}/preview`}
               alt={photo.name}
               sx={{
-                width: 120,
-                height: 120,
+                width: { xs: 80, sm: 120 },
+                height: { xs: 80, sm: 120 },
                 objectFit: 'contain',
                 borderRadius: 'sm',
               }}
