@@ -5,6 +5,7 @@ import type { Attachment } from '@/components/attachments/store'
 import { observer } from '@/lib'
 import { notifier } from '@/lib/store/notifier.store'
 import type { DetailSt } from '../detail.state'
+import { DETAIL_PHOTO_NAME, findDetailPhoto } from './photo'
 
 interface Props {
   detail: DetailSt
@@ -13,12 +14,7 @@ interface Props {
 
 export const DetailPhotoPreview = observer(
   ({ detail }: { detail: DetailSt }) => {
-    const photo = detail.attachments.files
-      .filter(file => /\.(jpe?g|png|webp|gif|avif|tiff?)$/i.test(file.name))
-      .reduce<Attachment | undefined>(
-        (latest, file) => (!latest || file.id > latest.id ? file : latest),
-        undefined,
-      )
+    const photo = findDetailPhoto(detail.attachments.files)
     if (!detail.id) return null
     const url =
       photo &&
@@ -63,13 +59,29 @@ export const DetailPhotoPreview = observer(
             onChange={event => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (file)
+              if (file) {
+                const previous = detail.attachments.files.filter(
+                  attachment => attachment.name === DETAIL_PHOTO_NAME,
+                )
+                const renamed = new File([file], DETAIL_PHOTO_NAME, {
+                  type: file.type,
+                  lastModified: file.lastModified,
+                })
                 void detail.attachments
-                  .onDrop([file], detail.id, 'detail')
+                  .onDrop([renamed], detail.id, 'detail')
+                  .then(async () => {
+                    for (const oldPhoto of previous) {
+                      await detail.attachments.rename(
+                        oldPhoto,
+                        `photo-${oldPhoto.id}`,
+                      )
+                    }
+                  })
                   .catch(error => {
                     detail.attachments.setUploadingFiles([])
                     notifier.err(error instanceof Error ? error : String(error))
                   })
+              }
             }}
           />
         </IconButton>
@@ -89,10 +101,20 @@ export const DetailAttachmentList = observer(({ detail, onDelete }: Props) => (
       })
     }
     onRename={(attachment: Attachment, name: string) => {
+      if (attachment.name === DETAIL_PHOTO_NAME || name === DETAIL_PHOTO_NAME) {
+        notifier.err('Название photo зарезервировано для фотографии детали')
+        return
+      }
       detail.attachments.rename(attachment, name)
     }}
     onUpload={(files: FileList) => {
-      detail.attachments.onDrop(Array.from(files), detail.id, 'detail')
+      const accepted = Array.from(files).filter(
+        file => file.name !== DETAIL_PHOTO_NAME,
+      )
+      if (accepted.length !== files.length)
+        notifier.err('Добавьте фотографию кнопкой вверху карточки')
+      if (accepted.length)
+        detail.attachments.onDrop(accepted, detail.id, 'detail')
     }}
     title=""
   />
