@@ -49,9 +49,9 @@ export const DetailForm = observer(
   ({ detail, afterName }: DetailStProp & { afterName?: ReactNode }) => (
     <Stack gap={0.5} p={1} pt={0}>
       <Row>
+        <DetailPhotoPreview detail={detail} />
         <DetailNameInput detail={detail} />
         <DetailGroupInput detail={detail} />
-        <DetailPhotoPreview detail={detail} />
       </Row>
       {afterName}
       <DetailAccordionGroup d={detail} />
